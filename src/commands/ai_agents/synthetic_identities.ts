@@ -32,18 +32,34 @@ export interface Person {
 /**
  * How a generated person signs in to an agent. An `employee` uses the corporate domain and has an
  * Okta user. A `contractor` uses the corporate domain with no IdP user. `personal` is a personal
- * account on `PERSONAL_EMAIL_DOMAIN`, with no IdP user.
+ * account on one of `PERSONAL_EMAIL_DOMAINS`, with no IdP user.
  */
 export type AccountKind = 'employee' | 'contractor' | 'personal';
 
-/** Reserved for documentation, so a domain rule can tell personal accounts from corporate ones. */
-export const PERSONAL_EMAIL_DOMAIN = 'example.net';
+/**
+ * Consumer mail providers, so a personal account reads as one in the demo and a domain rule can tell
+ * it from a corporate one. The names before the `@` are generated.
+ */
+export const PERSONAL_EMAIL_DOMAINS = ['gmail.com', 'outlook.com'] as const;
+
+export const isPersonalEmail = (email: string): boolean =>
+  PERSONAL_EMAIL_DOMAINS.some((domain) => email.endsWith(`@${domain}`));
+
+let personalAccounts = 0;
+
+/**
+ * The next personal provider, taking turns across the whole run so each provider shows up. It
+ * doesn't draw from the seeded random, so adding it left every other value in a seed unchanged.
+ */
+export const nextPersonalEmailDomain = (): string =>
+  PERSONAL_EMAIL_DOMAINS[personalAccounts++ % PERSONAL_EMAIL_DOMAINS.length];
 
 const usedEmails = new Set<string>();
 const usedHostIps = new Set<string>();
 
 /** Starts a new run, so names and hosts are unique within one run but a seed still repeats them. */
 export const resetSyntheticIdentities = (): void => {
+  personalAccounts = 0;
   usedEmails.clear();
   usedHostIps.clear();
 };

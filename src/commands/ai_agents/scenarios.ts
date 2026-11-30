@@ -42,7 +42,7 @@ import {
   cloudDefaultUser,
   createPerson,
   createRuntime,
-  PERSONAL_EMAIL_DOMAIN,
+  nextPersonalEmailDomain,
   personalUser,
   rootUser,
   serviceUser,
@@ -324,7 +324,7 @@ export class ScenarioBuilder {
   person(kind: AccountKind = 'employee'): Person {
     const { domain, organizationId, start } = this.context;
     const person = createPerson(
-      kind === 'personal' ? PERSONAL_EMAIL_DOMAIN : domain,
+      kind === 'personal' ? nextPersonalEmailDomain() : domain,
       organizationId,
     );
     if (kind === 'employee') {

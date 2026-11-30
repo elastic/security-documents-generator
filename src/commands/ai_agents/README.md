@@ -163,10 +163,10 @@ Detection rules filter on `event.ingested`, so a rule reads the history when it'
 
 Every person a scenario creates with `builder.person()` is an employee with an active Okta user (`poc-mock`), so their installs resolve to a person. A few aren't, through `builder.person(kind)`:
 
-| Kind         | Email domain             | IdP user | Scenarios                                                                 |
-| ------------ | ------------------------ | -------- | ------------------------------------------------------------------------- |
-| `contractor` | `--domain`               | none     | `rule_llm_endpoint_native`, `rule_compile_brew`, `install_claude_windows` |
-| `personal`   | `example.net` (reserved) | none     | `rule_prompt_injection_cursor_cli`, `rule_sensitive_files_brew`           |
+| Kind         | Email domain                 | IdP user | Scenarios                                                                 |
+| ------------ | ---------------------------- | -------- | ------------------------------------------------------------------------- |
+| `contractor` | `--domain`                   | none     | `rule_llm_endpoint_native`, `rule_compile_brew`, `install_claude_windows` |
+| `personal`   | `gmail.com` or `outlook.com` | none     | `rule_prompt_injection_cursor_cli`, `rule_sensitive_files_brew`           |
 
 Personal Cursor accounts get no Cursor audit events, because they aren't in the team. IdP documents draw from their own random source, so they don't change host names or IDs for a seed.
 

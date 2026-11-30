@@ -10,6 +10,7 @@ import {
   type AiAgentScenario,
 } from './scenarios.ts';
 import { STORYLINE_HOSTS } from './storyline.ts';
+import { isPersonalEmail } from './synthetic_identities.ts';
 import {
   CURSOR_AUDIT_INDEX,
   ENDPOINT_ALERTS_INDEX,
@@ -402,17 +403,22 @@ describe('demo scenarios', () => {
         .sort(),
       ['install_claude_windows', 'rule_compile_brew', 'rule_llm_endpoint_native'],
     );
-    const personal = withoutIdp.filter((email) => email.endsWith('@example.net'));
+    const personal = withoutIdp.filter(isPersonalEmail);
+    assert.deepEqual(personal.map((email) => email.split('@')[1]).sort(), [
+      'gmail.com',
+      'outlook.com',
+    ]);
     assert.deepEqual(personal.map((email) => scenarioOf.get(email)).sort(), [
       'rule_prompt_injection_cursor_cli',
       'rule_sensitive_files_brew',
     ]);
     assert.ok(
       [...scenarioOf.keys()].every(
-        (email) => email.endsWith('@example.com') || email.endsWith('@example.net'),
+        (email) => email.endsWith('@example.com') || isPersonalEmail(email),
       ),
     );
-    assert.ok(!JSON.stringify(sources(undefined, CURSOR_AUDIT_INDEX)).includes('@example.net'));
+    const cursorAudit = JSON.stringify(sources(undefined, CURSOR_AUDIT_INDEX));
+    assert.ok(!personal.some((email) => cursorAudit.includes(email)));
   });
 
   it('leaves the dev-aquinn-01 session running: no end event for Claude, ends for its tool commands', () => {
