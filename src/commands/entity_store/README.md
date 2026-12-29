@@ -156,3 +156,55 @@ Boundary docs are written at 25h, 169h, and 721h ago so the Risk Movers tile see
 # Requires entities to be in the store first (run risk-score-v2 if needed)
 yarn start seed-risk-score-history --space default --count 10 --movers 4 --newly-high 3
 ```
+
+## `seed-risk-posture`
+
+Seed a small, consistent dataset for the **Risk posture** chart. The chart counts entities at each risk level over the 24h, 7d and 30d presets, reading the newest risk document in the two hours before each point (every 3 hours for 24h, every day for 7d and 30d). The rightmost point is the live entity store count.
+
+Nothing else in this repo writes that shape. `seed-risk-score-history` writes four documents per entity for the Risk Movers tile, with no alerts or watchlist modifier behind the score.
+
+This command writes all four places a real scoring run would:
+
+- Entity store documents, including the current risk level. Three entities have no score.
+- An hourly document in `risk-score.risk-score-<space>` for the last 30 days. Each document lists the alerts that counted for that hour and, when the entity is on a watchlist, the watchlist modifier.
+- Those alerts, in the alerts index, with the same ids the risk documents point at.
+- Two watchlists, created through Kibana. Members are assigned through the watchlist API, which writes the watchlist index and `entity.attributes.watchlists`. Re-running replaces only this command's own documents.
+
+Each spike is a hill. An entity's score follows a raised cosine from its baseline up to a peak and back down. The entities peak on different days, packed toward the middle of the hill, and the ones at the ends peak lower, so the count above a level rises and falls instead of holding a flat top. The steady High entities also drift, so a quiet week is a wave rather than a straight line.
+
+Default hills:
+
+| Where                                        | Shape                                         | What changed the level                                                                                                                   |
+| -------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 24h, centered 18h ago, 10h wide              | A short High bump between the daily points    | Credential-dumping alerts. The 7d and 30d views do not sample this window.                                                               |
+| 7d and 30d, centered 4 days ago, 3 days wide | A small High wave                             | Alerts stay Moderate. The **Risk posture departing** watchlist (modifier 2) crosses into High near the top. Those hosts are still on it. |
+| 30d, centered 16 days ago, 4 days wide       | A rounded hill, Critical only on the peak day | Exfiltration alerts. The days on either side are High, so Critical is a cap on the tip.                                                  |
+| The right edge, tip 4h ahead, 60h wide       | Still climbing at now                         | Alerts climb into High. The **Risk posture active incident** watchlist makes the tip Critical. Those hosts are still on it.              |
+
+### Usage
+
+```bash
+yarn start seed-risk-posture [--space <space>] [--wobble <points>] [--spike <spec> ...]
+```
+
+`--spike` replaces the default hills. Repeat it for more than one. The spec is `<when>:<width>:<entities>:<peakScore>[:departing|incident]`.
+
+- `when` is the center of the hill: `24h`, `7d`, `30d`, `now`, or a time like `16d` or `8h`. A negative time, like `-4h`, puts the tip in the future so the chart is still climbing
+- `width` is the full rise and fall, like `6d` or `12h`
+- `entities` is how many entities climb the hill
+- `peakScore` is the alert score at the tip, from 0 to 100, before a watchlist modifier
+- `departing` or `incident` puts them on that watchlist (modifier 2) for the whole history
+
+```bash
+# One wide Critical hill 12 days ago, and a climb that is still rising
+yarn start seed-risk-posture \
+  --spike 12d:8d:8:94 \
+  --spike now:2d:6:86:incident
+
+# Flat baseline, no drift
+yarn start seed-risk-posture --wobble 0
+```
+
+`--wobble` is how far the steady High entities drift, in score points (default 8, max 40).
+
+Entity Store must already be installed in the space, and the risk score index must exist (run the risk engine once, or `risk-score-v2`). The command prints the Critical/High count at every chart point, oldest first.

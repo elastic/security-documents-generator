@@ -950,6 +950,36 @@ export const deleteWatchlist = async ({
   );
 };
 
+export const listWatchlists = async (space = 'default') => {
+  return kibanaFetch<Array<{ id?: string; name: string; riskModifier: number }>>(
+    `${WATCHLISTS_URL}/list`,
+    { method: 'GET' },
+    { apiVersion: API_VERSIONS.public.v1, space },
+  );
+};
+
+/** Manual assignment: writes the watchlist index and `entity.attributes.watchlists`. */
+export const assignWatchlistEntities = async ({
+  watchlistId,
+  euids,
+  space = 'default',
+}: {
+  watchlistId: string;
+  euids: string[];
+  space?: string;
+}) => {
+  return kibanaFetch<{
+    successful: number;
+    failed: number;
+    not_found: number;
+    total: number;
+  }>(
+    `${WATCHLISTS_URL}/${encodeURIComponent(watchlistId)}/entities/assign`,
+    { method: 'POST', body: JSON.stringify({ euids }) },
+    { apiVersion: API_VERSIONS.public.v1, space },
+  );
+};
+
 export const forceBulkUpdateEntitiesViaCrud = async ({
   entities,
   space = 'default',

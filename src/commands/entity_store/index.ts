@@ -19,6 +19,8 @@ import {
 import { ensureSpace } from '../../utils/index.ts';
 import { riskScoreV2Command } from './risk_score_v2.ts';
 import { seedRiskScoreHistory } from './seed_risk_score_history.ts';
+import { seedRiskPosture } from './seed_risk_posture.ts';
+import { parseSpikeSpec } from './risk_posture_plan.ts';
 import { natPerfCommand } from './nat_perf.ts';
 import { parseOptionInt } from '../utils/cli_utils.ts';
 
@@ -328,6 +330,38 @@ export const entityStoreCommands: CommandModule = {
             newlyHighCount: parseOptionInt(options.newlyHigh, 2),
             moverCount: parseOptionInt(options.movers, 3),
             clean: Boolean(options.clean),
+          });
+        }),
+      );
+
+    program
+      .command('seed-risk-posture')
+      .description(
+        'Seed entities, hourly risk history, the alerts behind each score, and real watchlist membership so the Risk posture chart shows a spike on the 24h, 7d and 30d views',
+      )
+      .option('--space <space>', 'Kibana space ID', 'default')
+      .option(
+        '--spike <spec>',
+        'Replace the default hills. Repeatable. <when>:<width>:<entities>:<peakScore>[:departing|incident]. when is 24h, 7d, 30d, now, or a time like 16d. width is like 6d or 12h.',
+        (spec: string, previous: string[]) => [...previous, spec],
+        [] as string[],
+      )
+      .option(
+        '--wobble <points>',
+        'How far the steady High entities drift, in score points (default 8, 0 for a flat baseline)',
+      )
+      .action(
+        wrapAction(async (options) => {
+          const specs = (options.spike as string[] | undefined) ?? [];
+          const wobble = options.wobble === undefined ? undefined : Number(options.wobble);
+          if (wobble !== undefined && !(wobble >= 0 && wobble <= 40)) {
+            log.error('--wobble must be a number from 0 to 40');
+            process.exit(1);
+          }
+          await seedRiskPosture({
+            space: options.space ?? 'default',
+            spikes: specs.map((spec) => parseSpikeSpec(spec)),
+            wobble,
           });
         }),
       );
